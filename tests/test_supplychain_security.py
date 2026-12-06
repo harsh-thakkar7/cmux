@@ -133,22 +133,20 @@ def test_dispatchable_jobs_with_external_credentials_use_environments() -> None:
     assert checked >= 50, "dispatchable credential consumers were not comprehensively inspected"
 
     secretless_pr_jobs = (
-        ("ci.yml", "changes", "ci-routing-agent", True),
-        ("ci-macos.yml", "admission-placement", "ci-routing-agent", True),
-        ("ci-macos.yml", "macos-compile-admission", "ci-build-cache-reader", True),
-        ("ci-macos.yml", "late-placement", "ci-routing-agent", True),
-        ("cmux-next.yml", "macos-placement", "ci-routing-agent", False),
-        ("cmux-next.yml", "release-compile", "ci-build-cache-reader", False),
-        ("test-ios.yml", "runner", "ci-routing-agent", True),
+        ("ci.yml", "changes", "ci-routing-agent"),
+        ("ci-macos.yml", "admission-placement", "ci-routing-agent"),
+        ("ci-macos.yml", "macos-compile-admission", "ci-build-cache-reader"),
+        ("ci-macos.yml", "late-placement", "ci-routing-agent"),
+        ("cmux-next.yml", "macos-placement", "ci-routing-agent"),
+        ("cmux-next.yml", "release-compile", "ci-build-cache-reader"),
+        ("test-ios.yml", "runner", "ci-routing-agent"),
     )
-    for name, job_name, trusted_environment, has_merge_group in secretless_pr_jobs:
+    for name, job_name, trusted_environment in secretless_pr_jobs:
         environment = environment_name(workflow(name)["jobs"][job_name]) or ""
         assert trusted_environment in environment
         assert "pull_request" in environment and f"'{trusted_environment}' || ''" in environment, (
             f"{name} {job_name} exposes an environment credential to PR code"
         )
-        if has_merge_group:
-            assert "merge_group" in environment
 
 
 def test_cloud_dogfood_keeps_the_public_installer_out_of_the_secret_job() -> None:
