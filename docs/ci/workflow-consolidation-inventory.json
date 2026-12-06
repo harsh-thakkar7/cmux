@@ -299,7 +299,6 @@
         "head-fail-fast.yml",
         "language-boundaries.yml",
         "merge-freeze.yml",
-        "merge-group-policy-checks.yml",
         "pr-body-checks.yml",
         "pr-checks.yml",
         "pr-pipeline.yml",
@@ -1862,12 +1861,6 @@
     },
     {
       "path": ".github/workflows/merge-freeze.yml",
-      "area": "pr-routing-guards",
-      "disposition": "consolidate-or-retire-after-proof",
-      "telemetry_30d": "not established by this plan"
-    },
-    {
-      "path": ".github/workflows/merge-group-policy-checks.yml",
       "area": "pr-routing-guards",
       "disposition": "consolidate-or-retire-after-proof",
       "telemetry_30d": "not established by this plan"
