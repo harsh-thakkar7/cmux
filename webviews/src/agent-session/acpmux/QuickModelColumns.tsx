@@ -59,6 +59,7 @@ import {
   familyTabs,
   heldTab,
   initialOf,
+  isAntigravityRoute,
   leadRoute,
   menuSizeNames,
   otherTabRoutes,
@@ -1309,9 +1310,9 @@ function Columns({
   // No harness (empty Starred tab) or one this Mac lacks: no account to open. Empty Starred draws a plain person ring, not a button; a missing harness draws nothing. The corner keeps the avatar's size so nothing moves.
   const avatarShown = !!owner && !owner.setUp;
   const routeFace: Face | undefined = hasOtherRoutes && owner ? { id: owner.id, name: owner.name } : undefined;
-  // On another harness there is no chat account to show. Name that harness itself until one of its
-  // routes is selected, instead of falling back to the generic login label.
-  const ownerFallbackName = !onChatTab && owner ? owner.name : undefined;
+  // On another harness there is no chat account to show. Antigravity also has no CLI-login account
+  // of its own, so name that route itself instead of falling back to the generic login label.
+  const ownerFallbackName = owner && (!onChatTab || isAntigravityRoute(owner.id)) ? owner.name : undefined;
   // An entry whose models run on no login of the harness's (the plan's included models) names that, never "CLI login".
   const planAccount = owner?.accountName;
   const face: Face | undefined = planAccount
