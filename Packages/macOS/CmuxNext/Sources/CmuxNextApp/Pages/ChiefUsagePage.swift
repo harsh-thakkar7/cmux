@@ -10,8 +10,8 @@ nonisolated extension InternalPageID {
 /// The Chief Usage page (``ChiefUsagePageProvider``, chief-usage-analytics-DESIGN.md) as an
 /// internal page tab, one per window. `chief.openUsage` (palette, the Chief's row menu in Home,
 /// `cmux action run`) shows it: in the home workspace a page tab lands in the column beside the
-/// Chief dock (`pageTabPane`), which is Home's right column. Unavailable in a build without a
-/// local Chief (Release and RC bundle none).
+/// Chief dock (`pageTabPane`), which is Home's right column. Always available: without a local
+/// Chief (Release, RC) the page shows that state, so the profile menu's Usage never disappears.
 enum ChiefUsagePageTab {
     static let actionID: ActionID = "chief.openUsage"
     /// The Chief row menu's item title in Home ("Usage…").
@@ -21,7 +21,6 @@ enum ChiefUsagePageTab {
         let services = context.services
         // The bundle and the environment do not change while the app runs: resolved once.
         let tool = ChiefUsageTool.resolve()
-        let hasLocalChief = tool != nil || HomeBrainHost.canStart()
         // at launch, so a restored tab finds it; one `optchat-chief usage` run per call, off the
         // main actor, and no tool answers unavailable.
         services.pages.register(WebPageTab(.chiefUsage, symbol: "dollarsign.circle", title: ChiefUsagePageProvider.title) { [weak services] in
@@ -32,10 +31,9 @@ enum ChiefUsagePageTab {
             }
             return PageWebView(descriptor: .chiefUsage, routes: [PageRoute(prefix: "cmux.chief_usage.", provider: provider)])
         })
-        registry.bind(actionID, unavailable: {
-            hasLocalChief ? nil : ChiefUsagePageProvider.noLocalChief
-        }, invoke: { [weak services] invocation in
+        registry.bindEffect(actionID) { [weak services] invocation in
             if let services { _ = services.pages.show(.chiefUsage, in: services.windows.active, focus: invocation.allowsViewChange) }
-        })
+            return .done
+        }
     }
 }

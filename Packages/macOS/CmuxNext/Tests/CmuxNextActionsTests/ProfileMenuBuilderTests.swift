@@ -68,7 +68,8 @@ struct ProfileMenuBuilderTests {
         #expect(!menu.items.contains { $0.identifier?.rawValue == "profileMenu.currentProfile" })
     }
 
-    /// Cloud and Usage sit alongside Settings… when available, and drop out when unavailable.
+    /// Cloud and Usage sit alongside Settings…; Usage stays signed out too (Leo: "why does it lose usage compared to
+    /// the existing"), and Sign In has no subtitle (Leo: "we dont want subtitles").
     /// Redundant Extensions and History rows stay out of the default bottom-left menu.
     @Test func cloudAndUsageShowWhenAvailableAndRedundantRowsStayOut() throws {
         let registry = ActionRegistry.standard()
@@ -81,9 +82,13 @@ struct ProfileMenuBuilderTests {
         #expect(ids[settings + 2] == "cmux.action.chief.openUsage")
         #expect(!menu.items.contains { ["Extensions", "History"].contains($0.title) })
 
-        registry.bindUnavailable("chief.openUsage", reason: "No local Chief")
-        let without = ProfileMenuBuilder(registry: registry).make(profile: ProfileMenuProfile(name: "Default"))
-        #expect(!without.items.contains { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+        registry.bind("palette.auth.signIn") {}
+        let signedOut = ProfileMenuBuilder(registry: registry).make(profile: ProfileMenuProfile(name: "Default"))
+        ProfileMenuBuilder(registry: registry).addAccountRows(to: signedOut, who: nil)
+        #expect(signedOut.items.contains { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+        let signIn = try #require(signedOut.items.first { $0.identifier?.rawValue == "cmux.action.palette.auth.signIn" })
+        if #available(macOS 14.4, *) { #expect(signIn.subtitle == nil) }
+        #expect(!signedOut.items.contains { $0.identifier?.rawValue == "profileMenu.signInBackend" })
     }
 
     /// The signed-in menu stays concise: person row (opens Settings > Accounts), New Workspace (⌘N) and

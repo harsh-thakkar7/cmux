@@ -65,13 +65,17 @@ struct ProfileMenuAccountStyleTests {
         #expect(menu.items.first?.identifier?.rawValue == "profileMenu.person")
     }
 
-    /// A build with no usage to show (no local Chief) leaves Usage out instead of drawing it disabled.
-    @Test func usageIsLeftOutWhereTheBuildHasNone() {
-        let registry = Self.registry()
-        registry.bindUnavailable("chief.openUsage", reason: "No local Chief")
-        let ids = ProfileMenuBuilder(registry: registry).makeAccount(who: ["Sample User"]).items.compactMap { $0.identifier?.rawValue }
-        #expect(!ids.contains("cmux.action.chief.openUsage"))
-        #expect(ids.contains("cmux.action.openSettings"))
+    /// Usage shows signed in and signed out (Leo: "why does it lose usage compared to the existing"); signed out,
+    /// Sign In is one plain row with no subtitle (Leo: "we dont want subtitles").
+    @Test func usageAlwaysShowsAndSignInHasNoSubtitle() throws {
+        for who: [String]? in [["Sample User"], nil] {
+            let menu = Self.builder().makeAccount(who: who)
+            #expect(menu.items.contains { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+            #expect(menu.items.allSatisfy { $0.identifier?.rawValue != "profileMenu.signInBackend" })
+        }
+        let signIn = try #require(Self.builder().makeAccount(who: nil).items.last)
+        #expect(signIn.identifier?.rawValue == "cmux.action.palette.auth.signIn")
+        if #available(macOS 14.4, *) { #expect(signIn.subtitle == nil) }
     }
 
     private static func builder() -> ProfileMenuBuilder { ProfileMenuBuilder(registry: registry()) }
