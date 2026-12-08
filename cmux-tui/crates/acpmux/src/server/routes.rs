@@ -110,6 +110,9 @@ pub(super) async fn handle(
                 "problems": problems,
                 "bindings": bindings,
                 "active": active,
+                // Whether the chat's family takes a second account (Claude, Codex), or keeps one
+                // login on this Mac that another account replaces (route_account::adds_accounts).
+                "addsAccounts": family.as_deref().map(crate::route_account::adds_accounts),
                 "family": family,
                 "kinds": routes::RouteKind::ALL.iter().map(|k| k.as_str()).collect::<Vec<_>>(),
             }))

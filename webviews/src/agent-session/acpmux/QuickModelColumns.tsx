@@ -1339,6 +1339,24 @@ function Columns({
     close();
     openModelSettings();
   };
+  // A chat whose CLI keeps one login on this Mac (acpmux's `addsAccounts` false: Antigravity, Gemini CLI,
+  // Grok, Cursor, OpenCode) has no second account to add or pick: another account is that CLI's own
+  // sign-in run again, which replaces its login (`agy acp --login` while signed in starts a new Google
+  // sign-in). Before, the card offered only Add account…, and Settings adds a second account for Claude
+  // and Codex alone (Leo 2026-12-08: "apparently lawrence wasn't able to switch accounts with the
+  // antigravity thing?"). A login acpmux names none for, or a refused tab, opens Settings > Models.
+  const switchLogin =
+    onChatTab && owner && accounts.list?.addsAccounts === false && !signedOut && accountLogIn
+      ? () => {
+          close();
+          void accountLogIn(owner.id).then(
+            (opened) => {
+              if (opened !== "opened") openModelSettings();
+            },
+            () => openModelSettings(),
+          );
+        }
+      : undefined;
   /// An account switches in place: the card folds back to the avatar and the menu stays.
   const pickAccount = (routeId: string | null) => {
     setProfileOpen(false);
@@ -1514,6 +1532,7 @@ function Columns({
           accountsLoading ||
           accounts.switchFailed ||
           canAdd ||
+          !!switchLogin ||
           (signedOut && authAppliesToOwner && !ownerAuthNote && auth?.onRefresh)) && (
           <>
             <hr className="acpmux-cols-sep" />
@@ -1555,6 +1574,11 @@ function Columns({
                   {other.detail && <span className="acpmux-cols-detail">{other.detail}</span>}
                 </DrivenRow>
               ))}
+              {switchLogin && (
+                <DrivenRow tabbable kind="button" className="acpmux-cols-row" onPick={switchLogin}>
+                  <span className="acpmux-cols-name">{t("picker.signInAnother")}</span>
+                </DrivenRow>
+              )}
               {canAdd && (
                 <DrivenRow tabbable kind="button" className="acpmux-cols-row acpmux-cols-add" onPick={openAdd}>
                   <span className="acpmux-cols-addicon">

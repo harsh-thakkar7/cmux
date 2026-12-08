@@ -26,6 +26,10 @@ export type ChatAccountList = {
   scope?: string;
   /// Every route's id, those of other families too: a new account's id must be none of them.
   ids?: string[];
+  /// acpmux's answer to whether the family takes a second account (`addsAccounts`, route_account.rs
+  /// `adds_accounts`): false for a CLI with one login on this Mac (Antigravity, Gemini CLI, Grok, …),
+  /// where another account is its own sign-in again. Absent: an older acpmux, or no session.
+  addsAccounts?: boolean;
   /// The reply carried no route list (an error or a shape this pane does not know): no routes known,
   /// which is not the same as none.
   unread?: true;
@@ -86,6 +90,7 @@ export function readChatAccounts(reply: unknown): ChatAccountList {
     routes?: unknown;
     family?: unknown;
     active?: { routeId?: unknown; scope?: unknown } | null;
+    addsAccounts?: unknown;
   };
   const accounts: ChatAccount[] = [];
   const ids: string[] = [];
@@ -107,6 +112,7 @@ export function readChatAccounts(reply: unknown): ChatAccountList {
     ...(active ? { active } : {}),
     ...(scope ? { scope } : {}),
     ...(ids.length ? { ids } : {}),
+    ...(typeof raw.addsAccounts === "boolean" ? { addsAccounts: raw.addsAccounts } : {}),
     ...(Array.isArray(raw.routes) ? {} : { unread: true as const }),
   };
 }
