@@ -1309,6 +1309,9 @@ function Columns({
   // No harness (empty Starred tab) or one this Mac lacks: no account to open. Empty Starred draws a plain person ring, not a button; a missing harness draws nothing. The corner keeps the avatar's size so nothing moves.
   const avatarShown = !!owner && !owner.setUp;
   const routeFace: Face | undefined = hasOtherRoutes && owner ? { id: owner.id, name: owner.name } : undefined;
+  // On another harness there is no chat account to show. Name that harness itself until one of its
+  // routes is selected, instead of falling back to the generic login label.
+  const ownerFallbackName = !onChatTab && owner ? owner.name : undefined;
   // An entry whose models run on no login of the harness's (the plan's included models) names that, never "CLI login".
   const planAccount = owner?.accountName;
   const face: Face | undefined = planAccount
@@ -1319,7 +1322,7 @@ function Columns({
         ? faceOf(activeAccount, t("picker.harnessLogin"))
         : signIn
           ? faceOf(undefined, signIn)
-          : (routeFace ?? faceOf(undefined, t("picker.harnessLogin")));
+          : (routeFace ?? faceOf(undefined, ownerFallbackName ?? t("picker.harnessLogin")));
   const ownerName = ownerTab?.name ?? owner?.name ?? "";
   // The tab's brand mark when its routes are other products (Gemini for Antigravity, Lucas 2026-11-25), else the route's own.
   const badge = ownerTab?.mark ?? owner?.mark ?? owner?.id;
@@ -1333,7 +1336,7 @@ function Columns({
       ? ((owner?.logInLabel ? owner.note : undefined) ?? t("picker.notSignedIn"))
       : onChatTab && activeAccount
         ? activeAccount.name
-        : (signIn ?? (hasOtherRoutes && owner ? owner.name : login));
+        : (signIn ?? (hasOtherRoutes && owner ? owner.name : (ownerFallbackName ?? login)));
   // The harness by its own name ("Claude Code (sr2 internal)"), not its tab's ("Claude Code"), unless the name above already is it.
   const accountHarness = owner && faceName !== owner.name ? owner.name : ownerName;
   const faceDetail = signedOut

@@ -1376,7 +1376,8 @@ test("the chat's sign-in never shows on another harness's tab (#63167)", async (
   await click(tab("Codex"));
   await openCard();
   expect(cardWho().name).not.toContain("SR2");
-  expect(cardWho().detail).toBe("Codex");
+  expect(cardWho().name).toBe("Codex");
+  expect(cardWho().detail).toBeUndefined();
 });
 
 test("a bound route still names the account; the default row stays the harness login (#63167)", async () => {
@@ -1769,8 +1770,8 @@ test("account card hides unavailable and legacy Gemini CLI routes beside Antigra
   });
   await openCard();
   const who = cardWho();
-  expect(who.name).toBe("CLI login");
-  expect(who.detail).toBe("Antigravity");
+  expect(who.name).toBe("Antigravity");
+  expect(who.detail).toBeUndefined();
   expect(who.rows).toContain("Work");
   expect(who.rows).not.toContain("Antigravity");
   expect(accountCard()!.textContent).not.toContain("Unavailable");
@@ -1800,8 +1801,8 @@ test("account card hides working legacy Gemini CLI route when Antigravity is ava
   });
   await openCard();
   const who = cardWho();
-  expect(who.name).toBe("CLI login");
-  expect(who.detail).toBe("Antigravity");
+  expect(who.name).toBe("Antigravity");
+  expect(who.detail).toBeUndefined();
   expect(who.rows).not.toContain("Antigravity");
 });
 
