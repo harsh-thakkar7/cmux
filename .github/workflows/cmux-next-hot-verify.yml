@@ -344,7 +344,9 @@ jobs:
           fi
           if [[ $status != 0 ]]; then
             echo "eligible=false" >> "$GITHUB_OUTPUT"
-            echo "hot verify: the engine's plan failed (exit $status); no look. $(tail -c 300 "$RUNNER_TEMP/plan.err" | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+            diagnostic="$(python3 "$engine" summarize-error "$RUNNER_TEMP/plan.err" 2>/dev/null || true)"
+            [[ -n "$diagnostic" ]] || diagnostic="no diagnostic output"
+            echo "hot verify: the engine's plan failed (exit $status); no look. $diagnostic" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           python3 "$tool" verdict "$RUNNER_TEMP/plan.out" | tee -a "$GITHUB_OUTPUT"
