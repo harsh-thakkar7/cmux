@@ -3637,14 +3637,28 @@
         }
       },
       "demosTitle": "살펴보기",
+      "demosPrevious": "이전",
+      "demosNext": "다음",
       "demos": {
         "columns": {
           "caption": "열은 옆으로 스크롤되고, 각 열은 너비를 유지합니다.",
           "alt": "옆으로 스크롤되는 스트립에 배치된 Ghostty 터미널 열과 사이드바의 색상별 워크스페이스 그룹"
         },
         "browser": {
-          "caption": "터미널 옆에서 확장 프로그램과 함께 쓰는 Chromium 탭.",
-          "alt": "터미널 옆에 확장 프로그램 메뉴가 열린 Chromium 브라우저 탭"
+          "caption": "터미널 옆에 열린 Chromium 탭. 도구 모음에 확장 프로그램 버튼이 있습니다.",
+          "alt": "Ghostty 터미널 열 옆에 Ghostty 문서를 표시하는 Chromium 브라우저 열이 있고, 브라우저 도구 모음에 확장 프로그램 버튼과 프로필 배지가 있는 화면"
+        },
+        "agentsSide": {
+          "caption": "각자 Ghostty 터미널에서 실행 중인 Claude Code와 Codex 옆에 채팅이 열린 모습.",
+          "alt": "왼쪽에 에이전트 채팅이 있고 오른쪽 두 터미널 창에서 Claude Code와 Codex가 실행 중인 cmux 창"
+        },
+        "diff": {
+          "caption": "에이전트가 만들고 있는 diff 옆에 채팅이 열린 모습.",
+          "alt": "왼쪽에 에이전트 채팅이 있고 오른쪽에 추가 및 삭제된 줄이 표시된 Swift diff가 있는 cmux 창"
+        },
+        "newTab": {
+          "caption": "새 탭: 질문, 명령 또는 URL을 입력하는 하나의 상자.",
+          "alt": "Starry Night 배경 위에 새 탭이 표시된 cmux 창. 질문, 명령 또는 URL을 입력하는 상자와 그 위에 프로젝트 및 머신 선택기가 있습니다"
         },
         "screens": {
           "caption": "스크린 바에 보이는, 한 워크스페이스 안의 여러 스크린.",

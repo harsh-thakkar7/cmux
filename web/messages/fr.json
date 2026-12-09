@@ -3642,14 +3642,28 @@
         }
       },
       "demosTitle": "Voir en images",
+      "demosPrevious": "Précédent",
+      "demosNext": "Suivant",
       "demos": {
         "columns": {
           "caption": "Les colonnes défilent sur le côté ; chacune garde sa largeur.",
           "alt": "Colonnes de terminal Ghostty dans une bande qui défile horizontalement, avec des groupes d’espaces de travail colorés dans la barre latérale"
         },
         "browser": {
-          "caption": "Un onglet Chromium avec ses extensions, à côté du terminal.",
-          "alt": "Un onglet de navigateur Chromium avec le menu des extensions ouvert à côté d'un terminal"
+          "caption": "Un onglet Chromium à côté d'un terminal, avec le bouton des extensions dans sa barre d'outils.",
+          "alt": "Une colonne de terminal Ghostty à côté d'une colonne de navigateur Chromium affichant la documentation de Ghostty, avec le bouton des extensions et le badge de profil dans la barre d'outils du navigateur"
+        },
+        "agentsSide": {
+          "caption": "Un chat à côté de Claude Code et Codex, chacun dans son propre terminal Ghostty.",
+          "alt": "Une fenêtre cmux avec un chat d’agent à gauche, et Claude Code et Codex exécutés dans deux panneaux de terminal à droite"
+        },
+        "diff": {
+          "caption": "Le chat d’un agent à côté du diff qu’il crée.",
+          "alt": "Une fenêtre cmux avec un chat d’agent à gauche et un diff Swift avec des lignes ajoutées et supprimées à droite"
+        },
+        "newTab": {
+          "caption": "Nouvel onglet : un champ pour une question, une commande ou une URL.",
+          "alt": "Une fenêtre cmux affichant Nouvel onglet sur un fond Starry Night, avec un champ pour saisir une question, une commande ou une URL et des sélecteurs de projet et de machine au-dessus"
         },
         "screens": {
           "caption": "Plusieurs écrans dans un espace de travail, dans la barre d'écrans.",

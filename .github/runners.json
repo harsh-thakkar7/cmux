@@ -76,7 +76,9 @@
         "cmux-fleet-linux-x64",
         "cmux-freestyle-linux-x64",
         "blacksmith-4vcpu-ubuntu-2404",
+        "cmux-linux-4vcpu",
         "blacksmith-16vcpu-ubuntu-2404",
+        "cmux-linux-16vcpu",
         "nscloud-ubuntu-24.04-amd64-4x16",
         "nscloud-ubuntu-24.04-amd64-16x64"
       ]
@@ -87,7 +89,9 @@
         "cmux-fleet-linux-x64",
         "cmux-freestyle-linux-x64",
         "blacksmith-2vcpu-ubuntu-2404",
+        "cmux-linux-2vcpu",
         "blacksmith-4vcpu-ubuntu-2404",
+        "cmux-linux-4vcpu",
         "nscloud-ubuntu-24.04-amd64-2x8",
         "nscloud-ubuntu-24.04-amd64-4x16"
       ]
@@ -97,7 +101,9 @@
       "members": [
         "glaeda-linux-arm64",
         "blacksmith-2vcpu-ubuntu-2404",
-        "blacksmith-4vcpu-ubuntu-2404"
+        "cmux-linux-2vcpu",
+        "blacksmith-4vcpu-ubuntu-2404",
+        "cmux-linux-4vcpu"
       ]
     },
     "linux_4": {
@@ -114,9 +120,13 @@
         "cmux-fleet-linux-x64",
         "cmux-freestyle-linux-x64",
         "blacksmith-8vcpu-ubuntu-2404",
+        "cmux-linux-8vcpu",
         "blacksmith-4vcpu-ubuntu-2404",
+        "cmux-linux-4vcpu",
         "blacksmith-16vcpu-ubuntu-2404",
+        "cmux-linux-16vcpu",
         "blacksmith-32vcpu-ubuntu-2404",
+        "cmux-linux-32vcpu",
         "nscloud-ubuntu-24.04-amd64-8x32",
         "nscloud-ubuntu-24.04-amd64-4x16",
         "nscloud-ubuntu-24.04-amd64-16x64"
@@ -128,8 +138,11 @@
       "members": [
         "cmux-fleet-linux-x64",
         "blacksmith-16vcpu-ubuntu-2404",
+        "cmux-linux-16vcpu",
         "blacksmith-8vcpu-ubuntu-2404",
+        "cmux-linux-8vcpu",
         "blacksmith-32vcpu-ubuntu-2404",
+        "cmux-linux-32vcpu",
         "nscloud-ubuntu-24.04-amd64-16x64",
         "nscloud-ubuntu-24.04-amd64-8x32"
       ]
@@ -140,7 +153,9 @@
       "members": [
         "cmux-fleet-linux-x64",
         "blacksmith-32vcpu-ubuntu-2404",
+        "cmux-linux-32vcpu",
         "blacksmith-16vcpu-ubuntu-2404",
+        "cmux-linux-16vcpu",
         "nscloud-ubuntu-24.04-amd64-16x64"
       ]
     },
@@ -205,6 +220,47 @@
       "members": [
         "macos-15-intel"
       ]
+    },
+    "overflow_linux_s": {
+      "why": "Overflow for a cmux-s job (2 cores, 4 GiB): the smallest vendor shape holding it, Blacksmith first, then Namespace (the second sponsor); derived by scripts/ci/runner_vocabulary.py pools from .github/runner-vocabulary.json, never hand-picked.",
+      "ephemeral_only": true,
+      "members": [
+        "blacksmith-2vcpu-ubuntu-2404",
+        "nscloud-ubuntu-24.04-amd64-2x4"
+      ]
+    },
+    "overflow_linux_m": {
+      "why": "Overflow for a cmux-m job (4 cores, 16 GiB): the smallest vendor shape holding it, Blacksmith first, then Namespace (the second sponsor); derived by scripts/ci/runner_vocabulary.py pools from .github/runner-vocabulary.json, never hand-picked.",
+      "ephemeral_only": true,
+      "members": [
+        "blacksmith-4vcpu-ubuntu-2404",
+        "nscloud-ubuntu-24.04-amd64-4x16"
+      ]
+    },
+    "overflow_linux_l": {
+      "why": "Overflow for a cmux-l job (8 cores, 32 GiB): the smallest vendor shape holding it, Blacksmith first, then Namespace (the second sponsor); derived by scripts/ci/runner_vocabulary.py pools from .github/runner-vocabulary.json, never hand-picked.",
+      "ephemeral_only": true,
+      "members": [
+        "blacksmith-8vcpu-ubuntu-2404",
+        "nscloud-ubuntu-24.04-amd64-16x32"
+      ]
+    },
+    "overflow_linux_xl": {
+      "why": "Overflow for a cmux-xl job (16 cores, 64 GiB): the smallest vendor shape holding it, Blacksmith first, then Namespace (the second sponsor); derived by scripts/ci/runner_vocabulary.py pools from .github/runner-vocabulary.json, never hand-picked.",
+      "ephemeral_only": true,
+      "members": [
+        "blacksmith-16vcpu-ubuntu-2404",
+        "nscloud-ubuntu-24.04-amd64-32x64"
+      ],
+      "min_vcpu": 16
+    },
+    "overflow_linux_2xl": {
+      "why": "Overflow for a cmux-2xl job (32 cores, 128 GiB): the smallest vendor shape holding it, Blacksmith first, then Namespace (the second sponsor); derived by scripts/ci/runner_vocabulary.py pools from .github/runner-vocabulary.json, never hand-picked.",
+      "ephemeral_only": true,
+      "members": [
+        "blacksmith-32vcpu-ubuntu-2404"
+      ],
+      "min_vcpu": 32
     }
   }
 }
