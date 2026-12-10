@@ -64,7 +64,7 @@ jobs:
 
       # Detector: the ref NIGHTLY's "Run cmux-infra's CI scripts" step reads (nightly.yml &ci-infra-scripts) exists, so
       # a rename or a stale vars.CI_INFRA_PIN fails this pull request, not the next NIGHTLY. Anonymous, as the step reads.
-      - name: The CI-scripts ref NIGHTLY reads exists (ci-infra/stable, vars.CI_INFRA_PIN)
+      - name: The CI-scripts ref NIGHTLY reads exists and holds scripts/ci (ci-infra/stable, vars.CI_INFRA_PIN)
         timeout-minutes: 3
         env:
           CI_INFRA_PIN: ${{ vars.CI_INFRA_PIN }}
@@ -78,6 +78,16 @@ jobs:
             || { echo "::error::git ls-remote $url failed (credential: none, anonymous)"; exit 1; }
           [ -n "$out" ] || { echo "::error::$ref, which nightly.yml's CI-scripts step reads, is not on manaflow-ai/cmux"; exit 1; }
           echo "$ref: ${out%%[[:space:]]*}"
+          # Detector: the ref also holds what the step lays (scripts/ci and .cmux-infra-sha), so a ci-infra/stable
+          # push without them ("ci-infra/stable has no scripts/ci", run 48494361771) fails here, not in a NIGHTLY.
+          t=$(mktemp -d) && git init -q "$t"
+          timeout 90 git -C "$t" -c http.extraheader= fetch -q --depth=1 --filter=blob:none --no-tags "$url" "$ref" \
+            || { echo "::error::git fetch $url $ref failed (anonymous, blob:none)"; exit 1; }
+          for p in scripts/ci .cmux-infra-sha; do
+            [ -n "$(git -C "$t" ls-tree FETCH_HEAD -- "$p")" ] \
+              || { echo "::error::$ref has no $p: NIGHTLY's CI-scripts step would lay nothing"; exit 1; }
+          done
+          echo "$ref holds scripts/ci and .cmux-infra-sha"
           if [ -n "${CI_INFRA_PIN:-}" ]; then
             [[ "$CI_INFRA_PIN" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::vars.CI_INFRA_PIN is not a full commit sha"; exit 1; }
             d=$(mktemp -d) && git init -q "$d"

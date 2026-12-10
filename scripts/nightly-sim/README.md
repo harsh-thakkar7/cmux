@@ -72,7 +72,10 @@ states, `why_contains`; `violations`).
 
 `needs-missing`, `needs-not-direct` (GitHub's `needs` context holds direct needs only), `output-undefined`,
 `step-undefined` (a step id that is not earlier in the job), `script-missing` (exit 127 at run time),
-`label-not-live` (with live runner labels). The reusable workflows nightly.yml calls are linted too. actionlint itself
+`label-not-live` (with live runner labels), and `hazards.py`'s host-environment rules over every `run:` block and the
+scripts the steps start: `cms-default-keychain` (a `security cms -D` that needs a default keychain, a signer Mac NIGHTLY
+stop of 2026-12-10 07:42Z) and `git-net-unbounded` (a git network read with no time bound in a step with no
+`timeout-minutes`). The reusable workflows nightly.yml calls are linted too. actionlint itself
 gates every workflow change in `workflow-file-lint.yml`; `--actionlint` shows its findings here as well.
 
 ## Limits
