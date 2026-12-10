@@ -45,6 +45,7 @@ use cmux_unix_socket::descriptor;
 
 use crate::mux::Mux;
 
+mod in_flight;
 mod reserve;
 pub(super) mod trace;
 use crate::platform::transport;
@@ -127,6 +128,8 @@ pub(super) struct ListenerHandover {
     /// with the accept time (a refused one is never removed, so only the
     /// young ones count).
     arriving: Mutex<HashMap<RawFd, Instant>>,
+    /// This owner's copies of what it sent the new owner (`in_flight.rs`).
+    in_flight: in_flight::InFlight,
 }
 
 enum Phase {
@@ -179,6 +182,7 @@ pub(super) fn register(
         asking: Mutex::new(HashSet::new()),
         answered: Condvar::new(),
         arriving: Mutex::new(HashMap::new()),
+        in_flight: in_flight::InFlight::default(),
     });
     lock(&HANDOVERS).insert(path.to_owned(), handover.clone());
     Some(handover)
@@ -210,6 +214,7 @@ pub(super) fn release(path: &Path) -> bool {
     while !lock(&handover.fresh).is_empty() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(2));
     }
+    handover.in_flight.settle();
     trace::mark("fresh-settled");
     true
 }
@@ -260,8 +265,11 @@ pub(super) fn hand_listener(mux: &Mux) -> bool {
     };
     match send_listener(&handover, &target) {
         Ok(side) => {
-            let unsent: Vec<_> =
-                waiting.into_iter().filter_map(|stream| send_connection(&side, stream)).collect();
+            handover.in_flight.watch(&side);
+            let unsent: Vec<_> = waiting
+                .into_iter()
+                .filter_map(|stream| send_connection(&handover, &side, stream))
+                .collect();
             *phase = Phase::Handed { side };
             handover.handed.store(true, Ordering::Release);
             drop(phase);
@@ -287,15 +295,20 @@ fn send_listener(handover: &ListenerHandover, target: &Path) -> std::io::Result<
     Ok(side)
 }
 
-/// Send one accepted connection to the new owner; gives it back when that
-/// failed, so this owner answers it instead of dropping it unanswered.
+/// Send one accepted connection to the new owner (this copy stays open until
+/// it has it, `in_flight.rs`); gives it back when that failed, so this owner
+/// answers it instead of dropping it unanswered.
 fn send_connection(
+    handover: &ListenerHandover,
     side: &UnixStream,
     stream: Box<dyn transport::Stream>,
 ) -> Option<Box<dyn transport::Stream>> {
     let Some(fd) = stream.raw_fd() else { return Some(stream) };
     match descriptor::send(side, CONNECTION_TAG, fd) {
-        Ok(()) => None,
+        Ok(()) => {
+            handover.in_flight.keep(stream);
+            None
+        }
         Err(error) => {
             eprintln!("cmux-tui: takeover: a connection not handed over: {error}");
             Some(stream)
@@ -370,8 +383,8 @@ pub(super) fn keeps(mux: &Mux, client: u64) -> bool {
     matches!(*phase, Phase::Handed { .. }) && lock(&handover.fresh).contains(&client)
 }
 
-/// The first request of the fresh connection `client` (descriptor `fd`,
-/// `read` the bytes read from it so far): while a takeover is pending it
+/// The first request of the fresh connection `client` (`stream`, `read` the
+/// bytes read from it so far): while a takeover is pending it
 /// waits for the outcome (bounded); once the listener is handed the
 /// connection and `read` go to the new owner, after `releasing` (this owner
 /// must then never shut the socket down). True when it was handed: this
@@ -380,10 +393,11 @@ pub(super) fn keeps(mux: &Mux, client: u64) -> bool {
 pub(super) fn first_line(
     mux: &Mux,
     client: u64,
-    fd: RawFd,
+    stream: &dyn transport::Stream,
     read: &[u8],
     releasing: impl FnOnce(),
 ) -> bool {
+    let Some(fd) = stream.raw_fd() else { return false };
     let Some(path) = mux.bound_socket_path.get() else { return false };
     let Some(handover) = entry(path) else { return false };
     let deadline = Instant::now() + FIRST_LINE_WITHIN;
@@ -402,8 +416,15 @@ pub(super) fn first_line(
     let handed = match &*phase {
         Phase::Handed { side } if read.len() <= MAX_HANDED_READ => {
             releasing();
+            // This owner's copy stays open until the new owner has it.
+            let copy = stream.try_clone_box();
             match send_read_connection(side, fd, read) {
-                Ok(()) => true,
+                Ok(()) => {
+                    if let Ok(copy) = copy {
+                        handover.in_flight.keep(copy);
+                    }
+                    true
+                }
                 Err(error) => {
                     eprintln!("cmux-tui: takeover: a request not handed over: {error}");
                     false
@@ -459,7 +480,7 @@ pub(super) fn forward(
             waiting.push(stream);
             None
         }
-        Phase::Handed { side } => send_connection(side, stream),
+        Phase::Handed { side } => send_connection(handover, side, stream),
     }
 }
 
@@ -504,10 +525,12 @@ pub(super) fn spawn_side_loop(
     let received = Arc::new(Received { released: Mutex::new(false), changed: Condvar::new() });
     let state = received.clone();
     let _ = side.set_read_timeout(None);
+    let _ = side.set_write_timeout(Some(SIDE_WITHIN));
     std::thread::Builder::new().name("mux-takeover".into()).spawn(move || {
         loop {
             match descriptor::receive(&side, TAG_LEN) {
                 Ok((tag, Some(fd))) if tag == CONNECTION_TAG => {
+                    in_flight::acknowledge(&side);
                     if let Ok(stream) = transport::stream_from_fd(fd)
                         && let Some((session, stream)) = slot.route(stream)
                     {
@@ -515,6 +538,7 @@ pub(super) fn spawn_side_loop(
                     }
                 }
                 Ok((tag, Some(fd))) if tag == READ_CONNECTION_TAG => {
+                    in_flight::acknowledge(&side);
                     let Ok(read) = receive_read(&side) else { break };
                     if let Ok(stream) = transport::stream_from_fd(fd)
                         && let Some((session, stream)) =
