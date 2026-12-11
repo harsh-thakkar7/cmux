@@ -27,6 +27,18 @@ enum ChatListEngine {
     static var trustsMeasures: Bool {
         UserDefaults.standard.string(forKey: DevSwitches.key(switchName)) == "steady-trust"
     }
+
+    /// `chat.cellFit` at `cell`: a SwiftUI row's cell is laid out before it measures itself
+    /// (`ChatRowCell.preferredLayoutAttributesFitting`). Developer builds only, read once a launch
+    /// (every sizing pass asks); `CMUX_MOBILE_CHAT_CELL_FIT` says it for one launch.
+    static let fitsCell: Bool = {
+        #if DEBUG
+        if let asked = ProcessInfo.processInfo.environment["CMUX_MOBILE_CHAT_CELL_FIT"] { return asked == "cell" }
+        return DevSwitch.chatCellFit.current() == "cell"
+        #else
+        return false
+        #endif
+    }()
 }
 
 /// Numbers the transcript reports for whoever listens (the developer performance dashboard reads
@@ -144,6 +156,8 @@ final class ChatSteadyHeights {
     /// call as the cell on screen (`ChatRowLookup.configure`, `ChatRowCell`).
     func measure(_ row: ChatRow, context: ChatRowContext, width: CGFloat) -> CGFloat {
         let start = CACurrentMediaTime()
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("row.measure", openMark) }
         let key = row.hostedReuseKey
         let cell: ChatRowCell
         if let made = sizers[key] {
@@ -235,6 +249,8 @@ final class ChatSteadyHeights {
 
     fileprivate func frame() {
         let start = CACurrentMediaTime()
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("steady.frame", openMark) }
         let budget = isScrolling() ? Self.scrollBudget : Self.restBudget
         let width = width()
         if width > 0, let context = context() {

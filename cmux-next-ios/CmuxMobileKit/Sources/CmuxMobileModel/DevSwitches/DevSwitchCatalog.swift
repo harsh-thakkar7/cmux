@@ -60,9 +60,14 @@ extension DevSwitches {
         .chatJumpTop,
         .debugCaretTrace,
         .chatIndicator,
+        .chatRowText,
         .workspacesDeflate,
         .workspacesOmitEmpty,
         .workspacesSlim,
         .tabsHiddenPause,
+        .tabsStillsOnOpen,
+        .zeroFixes,
+        .chatRoomEdge,
+        .chatCellFit,
     ]
 }

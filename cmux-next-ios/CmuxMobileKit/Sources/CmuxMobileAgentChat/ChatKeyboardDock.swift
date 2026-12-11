@@ -182,6 +182,10 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
     /// The follow's move to the newest row (`ChatFollowChase`, I57/I58), written each display frame
     /// while it runs; nil at rest.
     private var chase: ChatFollowChase?
+    #if DEBUG
+    /// What moved the transcript under the reader (`ChatShiftRecorder`), while the performance tools listen.
+    private var shiftRecorder: ChatShiftRecorder?
+    #endif
     private var chaseLink: CADisplayLink?
     private var chaseTime: CFTimeInterval?
     /// Gives held room back once the content has been still for `ChatFollowChase.quietSeconds`.
@@ -214,6 +218,8 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
 
     init(placement: ChatDockPlacement, surface: AgentChatSurface, store: AgentChatStore,
          empty: AnyView, dock: AnyView?, jump: AnyView?) {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("ctl.init", openMark) }
         self.placement = placement
         self.surface = surface
         list = ChatTranscriptList(store: store, surface: surface)
@@ -317,6 +323,8 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
     }
 
     override func viewDidLoad() {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("ctl.viewDidLoad", openMark) }
         super.viewDidLoad()
         view.backgroundColor = .clear
         #if DEBUG
@@ -527,16 +535,31 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("ctl.appear", openMark) }
         super.viewDidAppear(animated)
         // The push has landed: warm the rows' first draws now, not under the push animation.
         list.allowWarmUp()
         #if DEBUG
+        // The open bench's composer steps drive this chat's composer.
+        ChatOpenTrace.surface = surface
+        if shiftRecorder == nil { shiftRecorder = ChatShiftRecorder.startIfWanted(shiftPort()) }
         // `CMUX_MOBILE_CHAT_BENCH=1`: the scroll bench drives this transcript once it has loaded.
         if ChatScrollBench.isRequested { ChatScrollBench.start(benchPort()) }
         #endif
     }
 
+    #if DEBUG
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        shiftRecorder?.stop()
+        shiftRecorder = nil
+    }
+    #endif
+
     override func viewDidLayoutSubviews() {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("ctl.layout", openMark) }
         super.viewDidLayoutSubviews()
         #if DEBUG
         if view.bounds.size != lastLaidOutSize {
@@ -1181,6 +1204,8 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
     /// `ChatMotionLog`: what moved the transcript, with the animation it ran in (`inh`, the
     /// inherited duration; 0 outside one) and the state the next frame is drawn from.
     private func noteMotion(_ what: String, detail: @autoclosure () -> String) {
+        // A jump, or a page of another size, is the reader's own doing: no shift (`ChatShiftRecorder`).
+        ChatShiftRecorder.cause(what + " " + detail(), readerAsked: what == "jump" || what == "scroll" || what == "top" || what == "bounds")
         guard ChatMotionLog.isOn else { return }
         let detail = detail()
         let inherited: Double = UIView.inheritedAnimationDuration
@@ -1912,6 +1937,9 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
     static let findBarClearance: CGFloat = 64
 
     func scrollTranscript(toContentY y: CGFloat, animated: Bool) {
+        #if DEBUG
+        ChatShiftRecorder.cause("seek", readerAsked: true)
+        #endif
         // A jump ends the reader's own drag and fling first, before its layout pass.
         scrollView.haltScrollMomentum()
         endFoldHold(force: true)
@@ -1932,7 +1960,12 @@ final class ChatTranscriptController: UIViewController, UIScrollViewDelegate, Ch
         // Reading an override that was never set raises (UIKit asserts): the category applied is kept here.
         let category = display.category(system: system)
         // Every row is laid out again at the new size or column: a following chat lands on its newest row.
-        if display != appliedDisplay || category != appliedCategory { landAtOnceForAWhile() }
+        if display != appliedDisplay || category != appliedCategory {
+            landAtOnceForAWhile()
+            #if DEBUG
+            if appliedDisplay != nil { ChatShiftRecorder.cause("display", readerAsked: true) }
+            #endif
+        }
         appliedDisplay = display
         if category != appliedCategory {
             appliedCategory = category
@@ -2098,6 +2131,24 @@ extension ChatTranscriptController {
             topBusy: { [weak self] in
                 self.map { $0.topCover != nil || $0.topWait != nil || $0.scrollView.layer.animation(forKey: Self.topSwapKey) != nil } ?? false
             })
+    }
+
+    /// What the shift recorder (`ChatShiftRecorder`) reads of this transcript.
+    fileprivate func shiftPort() -> ChatShiftRecorder.Port {
+        ChatShiftRecorder.Port(
+            scrollView: scrollView, list: list, surface: surface,
+            headerBottom: { [weak self] in self?.headerBottom ?? 0 },
+            stackTop: { [weak self] in self.map { $0.view.bounds.height - $0.pinnedBottom } ?? 0 },
+            moving: { [weak self] in self?.shiftMoving })
+    }
+
+    /// This controller is moving the transcript on purpose: a jump to the top going through its
+    /// pages, the follow's chase or Jump to bottom's, a disclosure held on its line.
+    private var shiftMoving: String? {
+        if topIntent || topOwed { return "top" }
+        if let chase { return chase.mode == .jump ? "jump" : "chase" }
+        if foldHolding { return "fold" }
+        return nil
     }
 
     /// A tap on the status bar, through UIKit's own handler for one (`-[UIScrollView _scrollToTopIfPossible:]`,
@@ -2307,6 +2358,8 @@ struct ChatTranscriptRepresentable: UIViewControllerRepresentable {
     let jump: AnyView?
 
     func makeUIViewController(context: Context) -> ChatTranscriptController {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("rep.make", openMark) }
         let controller = ChatTranscriptController(placement: placement, surface: surface, store: store, empty: empty, dock: dock, jump: jump)
         controller.topInset = topInset
         controller.sideInsets = sideInsets(context)
@@ -2319,6 +2372,8 @@ struct ChatTranscriptRepresentable: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: ChatTranscriptController, context: Context) {
+        let openMark = ChatOpenTrace.mark()
+        defer { ChatOpenTrace.end("rep.update", openMark) }
         controller.topInset = topInset
         controller.sideInsets = sideInsets(context)
         controller.chromeBottom = chromeBottom
