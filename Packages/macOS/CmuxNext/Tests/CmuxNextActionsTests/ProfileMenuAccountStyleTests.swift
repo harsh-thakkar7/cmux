@@ -19,10 +19,10 @@ struct ProfileMenuAccountStyleTests {
 
         let rows = menu.items.map { $0.isSeparatorItem ? "-" : ($0.identifier?.rawValue ?? $0.title) }
         #expect(rows == ["profileMenu.person", "-", "profileMenu.team", "profileMenu.team", "-",
-                         "cmux.action.openSettings", "cmux.action.chief.openUsage", "-",
+                         "cmux.action.openSettings", "cmux.action.usage.open", "-",
                          "cmux.action.sendFeedback", "profileMenu.help", "-",
                          "cmux.action.palette.auth.signOut"])
-        let usage = try #require(menu.items.first { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+        let usage = try #require(menu.items.first { $0.identifier?.rawValue == "cmux.action.usage.open" })
         #expect(usage.title == "Usage")
     }
 
@@ -70,7 +70,7 @@ struct ProfileMenuAccountStyleTests {
     @Test func usageAlwaysShowsAndSignInHasNoSubtitle() throws {
         for who: [String]? in [["Sample User"], nil] {
             let menu = Self.builder().makeAccount(who: who)
-            #expect(menu.items.contains { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+            #expect(menu.items.contains { $0.identifier?.rawValue == "cmux.action.usage.open" })
             #expect(menu.items.allSatisfy { $0.identifier?.rawValue != "profileMenu.signInBackend" })
         }
         let signIn = try #require(Self.builder().makeAccount(who: nil).items.last)
@@ -82,7 +82,7 @@ struct ProfileMenuAccountStyleTests {
 
     private static func registry() -> ActionRegistry {
         let registry = ActionRegistry.standard()
-        let ids: [ActionID] = ["openSettings", "chief.openUsage", "accounts.show", "openTeamPicker", "palette.auth.signOut",
+        let ids: [ActionID] = ["openSettings", "usage.open", "accounts.show", "openTeamPicker", "palette.auth.signOut",
                                "palette.auth.signIn", "help.documentation", "palette.searchShortcuts", "updates.whatsNew",
                                "sendFeedback", "newTab", "newWindow", "palette.openCloudPane", "palette.checkForUpdates"]
         for id in ids { registry.bind(id) {} }

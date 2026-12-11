@@ -6,9 +6,10 @@
 
 /// What the profile menu holds, laid out as a concise account-and-app menu: the signed-in person's row
 /// (clicking opens Settings > Accounts), New Workspace and New Window with their shortcuts, Settings…,
-/// Cloud, Usage (when available), Appearance › (Match System / Light / Dark) and Help › (with Check for
-/// Updates… tucked inside), then at the foot Switch Team › (team switcher plus bound team management
-/// actions) and destructive red Sign Out (or plain Sign In when signed out). Signed out, no placeholder
+/// Cloud, Appearance › (Match System / Light / Dark) and Help › (with Check for Updates… tucked inside),
+/// then at the foot Switch Team › (team switcher plus bound team management actions) and destructive red
+/// Sign Out (or plain Sign In when signed out). Usage opens the Usage & Billing page through `usage.open`.
+/// Signed out, no placeholder
 /// "Default" profile row is shown above the actions. A row or action the build does not register is left
 /// out, and a submenu with no row is left out (items whose feature does not exist are omitted, not disabled).
 ///
@@ -29,10 +30,9 @@ public nonisolated struct ProfileMenuSpec: Sendable {
     /// Settings…: the one settings area. How cmux looks is its Appearance page;
     /// the menu has no second Personalization… row (David Beyer 2026-11-20).
     public var settings: Row
-    /// cmux Cloud, alongside Settings… and Usage (PRIORITIES 1.14).
+    /// cmux Cloud, alongside Settings… (PRIORITIES 1.14).
     public var cloud: Row
-    /// Usage, alongside Settings… and Cloud (and under Settings in `sidebar.profileMenu.style: "account"`):
-    /// the usage page. Left out where the build has no usage to show.
+    /// Usage & Billing, available in signed-in and signed-out menus.
     public var usage: Row
     /// Appearance ›: quick Match System / Light / Dark mode switcher right in the footer menu.
     public var appearance: [Row]
@@ -53,7 +53,7 @@ public nonisolated struct ProfileMenuSpec: Sendable {
         ]
         settings = Row(action: "openSettings", title: nil, symbol: "gear")
         cloud = Row(action: "palette.openCloudPane", title: Self.text("menu.profile.cloud", "Cloud"), symbol: "cloud")
-        usage = Row(action: "chief.openUsage", title: Self.text("menu.profile.usage", "Usage"), symbol: "chart.bar")
+        usage = Row(action: "usage.open", title: Self.text("menu.profile.usage", "Usage"), symbol: "chart.bar")
         appearance = [
             Row(action: "appearance.mode.system", title: Self.text("menu.profile.appearance.system", "Match System"), symbol: "circle.lefthalf.filled"),
             Row(action: "appearance.mode.light", title: Self.text("menu.profile.appearance.light", "Light"), symbol: "sun.max"),

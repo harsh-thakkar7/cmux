@@ -73,19 +73,19 @@ struct ProfileMenuBuilderTests {
     /// Redundant Extensions and History rows stay out of the default bottom-left menu.
     @Test func cloudAndUsageShowWhenAvailableAndRedundantRowsStayOut() throws {
         let registry = ActionRegistry.standard()
-        for id: ActionID in ["openSettings", "chief.openUsage", "palette.checkForUpdates", "palette.openCloudPane",
+        for id: ActionID in ["openSettings", "usage.open", "palette.checkForUpdates", "palette.openCloudPane",
                              "browser.extensions.manage", "history.show"] { registry.bind(id) {} }
         let menu = ProfileMenuBuilder(registry: registry).make(profile: ProfileMenuProfile(name: "Default"))
         let ids = menu.items.compactMap { $0.identifier?.rawValue }
         let settings = try #require(ids.firstIndex(of: "cmux.action.openSettings"))
         #expect(ids[settings + 1] == "cmux.action.palette.openCloudPane")
-        #expect(ids[settings + 2] == "cmux.action.chief.openUsage")
+        #expect(ids[settings + 2] == "cmux.action.usage.open")
         #expect(!menu.items.contains { ["Extensions", "History"].contains($0.title) })
 
         registry.bind("palette.auth.signIn") {}
         let signedOut = ProfileMenuBuilder(registry: registry).make(profile: ProfileMenuProfile(name: "Default"))
         ProfileMenuBuilder(registry: registry).addAccountRows(to: signedOut, who: nil)
-        #expect(signedOut.items.contains { $0.identifier?.rawValue == "cmux.action.chief.openUsage" })
+        #expect(signedOut.items.contains { $0.identifier?.rawValue == "cmux.action.usage.open" })
         let signIn = try #require(signedOut.items.first { $0.identifier?.rawValue == "cmux.action.palette.auth.signIn" })
         if #available(macOS 14.4, *) { #expect(signIn.subtitle == nil) }
         #expect(!signedOut.items.contains { $0.identifier?.rawValue == "profileMenu.signInBackend" })
@@ -197,7 +197,7 @@ struct ProfileMenuBuilderTests {
     private static func signedInMenu() -> NSMenu {
         let registry = ActionRegistry.standard()
         let ids: [ActionID] = ["home.openChief", "palette.toggleSetting", "palette.openCloudPane", "openSettings",
-                               "chief.openUsage", "palette.checkForUpdates", "accounts.show", "billing.openPortal",
+                               "usage.open", "palette.checkForUpdates", "accounts.show", "billing.openPortal",
                                "accounts.createTeam", "openTeamPicker", "palette.auth.signOut",
                                "appearance.mode.system", "appearance.mode.light", "appearance.mode.dark",
                                "help.documentation", "palette.searchShortcuts", "updates.whatsNew", "sendFeedback",
