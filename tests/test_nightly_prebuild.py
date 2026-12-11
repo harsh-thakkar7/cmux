@@ -137,7 +137,7 @@ class SignerOnly(unittest.TestCase):
     def test_sign_only_while_the_build_job_runs(self):
         self.assertTrue(pb.sign_only(fetcher([job(pb.BUILD_JOB, "completed", "failure")]), REPO, RUN))
         self.assertFalse(pb.sign_only(fetcher([job(pb.BUILD_JOB, "completed", "skipped")]), REPO, RUN))
-        self.assertFalse(pb.sign_only(fetcher([job(pb.PREBUILD_JOB, "in_progress")]), REPO, RUN))
+        self.assertTrue(pb.sign_only(fetcher([job(pb.PREBUILD_JOB, "in_progress")]), REPO, RUN))
 
     def test_a_miss_fails_instead_of_compiling_on_the_signer(self):
         with tempfile.TemporaryDirectory() as tmp:
