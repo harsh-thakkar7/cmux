@@ -38,11 +38,17 @@ LINUX = re.compile(r"linux|ubuntu|cmux-gcp|cmux-need|blacksmith-\d+vcpu-ubuntu",
 VAR = re.compile(r"vars\.|fromjson\((?!\s*(?:inputs\.|github\.|needs\.|'))", re.I)
 OVERFLOW_SWITCH = re.compile(
     r"(?:\|\||\${{)\s*(?:vars\.CI_GATE_LINUX\s*\|\|\s*)?"
+    # cmux#79936 (Leo: "Apply the same split to manaflow-ai/cmux's busiest Linux workflows"): a busy job first reads its
+    # per-job label from CI_LINUX_SPLIT, which the ci-overflow watchdog keeps to the Namespace label or cmux-linux. The
+    # same kind of switch: unset (the default), the read is null and the job runs where it did. A pull_request-only
+    # read keeps the overflow read after it pull_request-only too (its protected-environment push runs stay owned).
+    r"(?:(?P<split_pr>github\.event_name\s*==\s*'pull_request'\s*&&\s*)?"
+    r"fromJSON\(vars\.CI_LINUX_SPLIT\s*\|\|\s*'\{\}'\)\['[\w./-]+'\]\s*\|\|\s*)?"
     # A job in the L or XL size class first takes the size-matched overflow label while the switch is on.
     # The pull_request-only form takes the size-matched label the same way (pr-pipeline.yml, cmux#78288).
     r"(?:(?:github\.event_name\s*==\s*'pull_request'\s*&&\s*)?vars\.CI_OVERFLOW_LINUX\s*&&\s*vars\.CI_OVERFLOW_LINUX_X?L\s*\|\|\s*)?"
     # A job whose environment is empty on pull_request reads the switch there only (its protected-environment runs stay owned).
-    r"(?:github\.event_name\s*==\s*'pull_request'\s*&&\s*)?"
+    r"(?(split_pr)github\.event_name\s*==\s*'pull_request'\s*&&\s*|(?:github\.event_name\s*==\s*'pull_request'\s*&&\s*)?)"
     # A secret-free job on the pr-control, gate JIT, or Docker-requiring pool label overflows the same way
     # (tests/test_ci_overflow_holds_no_secret.py); overflow VMs carry Docker while cmux-has-netem keeps the owned
     # fallback off container/lane-host runners without Docker.
@@ -57,8 +63,8 @@ OVERFLOW_SWITCH = re.compile(
     r")\s*}}\s*(?:\s#.*)?$"
     # A job asking a size-word set (RFD 0185 5.12: [cmux-linux, cmux-<size>]) reads its class pool while the switch is
     # on (RUNNER_POOLS.overflow_linux_<size>, the same size), else keeps the owned set: cmux-tui-spec.yml acpmux-sim.
-    r"|(?:\|\||\${{)\s*vars\.CI_OVERFLOW_LINUX\s*&&\s*fromJSON\(vars\.RUNNER_POOLS\s*\|\|\s*'\{\}'\)\.overflow_linux_(s|m|l|xl|2xl)"
-    r"\s*\|\|\s*fromJSON\('\[\"cmux-linux\",\"cmux-\1\"\]'\)\s*}}\s*(?:\s#.*)?$"
+    r"|(?:\|\||\${{)\s*vars\.CI_OVERFLOW_LINUX\s*&&\s*fromJSON\(vars\.RUNNER_POOLS\s*\|\|\s*'\{\}'\)\.overflow_linux_(?P<size>s|m|l|xl|2xl)"
+    r"\s*\|\|\s*fromJSON\('\[\"cmux-linux\",\"cmux-(?P=size)\"\]'\)\s*}}\s*(?:\s#.*)?$"
     # A credential-free lane-host job re-runs on the vendor gate (#78052): attempt 1 asks the owned lane hosts, a later
     # attempt the gate switch, else the 4-core overflow pool. The same kind of switch: unset, it runs where it did.
     r"|\|\|\s*github\.run_attempt\s*>\s*1\s*&&\s*\(vars\.CI_GATE_LINUX\s*\|\|\s*fromJSON\(vars\.RUNNER_POOLS\)\.linux_4\)"
@@ -237,6 +243,16 @@ class LinuxRunsOnReadsNoVariable(unittest.TestCase):
                                    "vars.LINUX_RUNNER && vars.CI_OVERFLOW_LINUX_L || vars.CI_OVERFLOW_LINUX || 'cmux-linux' }}")))
         # The Namespace switch alone, without the Blacksmith one behind it, is not the sanctioned tail.
         self.assertTrue(VAR.search(OVERFLOW_SWITCH.sub("", fork + "vars.CI_GATE_LINUX || 'cmux-linux' }}")))
+        split = "fromJSON(vars.CI_LINUX_SPLIT || '{}')['ci/fast-guards'] || "
+        pr = "github.event_name == 'pull_request' && "
+        self.assertFalse(VAR.search(OVERFLOW_SWITCH.sub("", fork + split + "vars.CI_OVERFLOW_LINUX || 'cmux-linux' }}")))
+        self.assertFalse(VAR.search(OVERFLOW_SWITCH.sub(
+            "", fork + "vars.CI_GATE_LINUX || " + split + "vars.CI_OVERFLOW_LINUX || 'cmux-linux' }}")))
+        self.assertFalse(VAR.search(OVERFLOW_SWITCH.sub("", fork + pr + split + pr + "vars.CI_OVERFLOW_LINUX || 'cmux-linux' }}")))
+        # A pull_request-only split ahead of an every-event overflow read moves push runs too: not the switch.
+        self.assertTrue(VAR.search(OVERFLOW_SWITCH.sub("", fork + pr + split + "vars.CI_OVERFLOW_LINUX || 'cmux-linux' }}")))
+        # The split read alone, or ending anywhere but the switch, is a variable route.
+        self.assertTrue(VAR.search(OVERFLOW_SWITCH.sub("", fork + split + "'cmux-linux' }}")))
         self.assertFalse(is_linux(fork + "vars.MACOS_RUNNER_26 || 'cmux-mac' }}"))
         self.assertTrue(is_linux(fork + "vars.CI_TRUSTED_RUNNER || 'blacksmith-4vcpu-ubuntu-2404' }}"))
         self.assertGreater(sum(linux_variable_lines().values()), 0)
